@@ -32,6 +32,7 @@ jobs:
           test -s site/style.css
           node --check site/app.js
           node --check site/data.js
+          node tests/check-data.mjs
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
