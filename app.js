@@ -38,6 +38,41 @@ function anchor(text, href, title, active) {
   return a;
 }
 
+function thumbnail(item) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', item.vb.join(' '));
+  svg.setAttribute('aria-hidden', 'true');
+  const last = item.steps.length - 1;
+  for (const e of item.els) {
+    if (e.t !== 'p' || e.s > last || last >= e.e) continue;
+    const line = document.createElementNS(svg.namespaceURI, 'path');
+    line.setAttribute('d', e.d);
+    line.classList.add(e.c);
+    svg.append(line);
+  }
+  return svg;
+}
+
+function buildCatalog() {
+  $('#totals').textContent = numbers.length + ' билетов · ' + TASKS.length + ' задачи';
+  for (const [n, items] of tickets) {
+    const card = document.createElement('section');
+    const first = Object.values(items)[0];
+    const heading = document.createElement('h2');
+    const title = anchor(first.group, route(n, 'a'), first.group);
+    title.append(thumbnail(first));
+    heading.append(title);
+    const links = document.createElement('div');
+    for (const [key, letter] of Object.entries(letters)) {
+      const url = items[key] && route(n, key);
+      const label = first.group + ', задача ' + letter + (url ? '' : ' без разбора');
+      links.append(anchor(letter, url, label));
+    }
+    card.append(heading, links);
+    $('#catalog').append(card);
+  }
+}
+
 function navigation() {
   $('#ticket span').textContent = task.group;
   $('#tickets').replaceChildren(...Array.from({ length: Math.max(...numbers) }, (_, index) => {
@@ -124,7 +159,6 @@ function showText() {
       note.replaceWith(block);
     }
   }
-  $('#source').textContent = step === 0 && task.src ? 'Источник: ' + task.src : '';
   $('article').scrollTop = 0;
 }
 
@@ -159,21 +193,32 @@ function draw() {
 
 function render() {
   const [, id, key, index] = location.hash.split('/');
+  const home = !tickets.has(+id);
+  closePopup();
+  if (home && document.body.classList.contains('expanded')) $('#expand').click();
+  $('#home').hidden = !home;
+  $('#viewer').hidden = home;
+  $('#share').hidden = home;
+  if (home) {
+    if (!$('#catalog').childElementCount) buildCatalog();
+    if (location.hash && location.hash !== '#/') history.replaceState(null, '', '#/');
+    document.title = 'Все билеты · Начертательная геометрия · РК 3';
+    task = null;
+    window.scrollTo(0, 0);
+    return;
+  }
   const oldTask = task;
   const focusedNav = document.activeElement?.closest('#tasks, #steps');
-  number = tickets.has(+id) ? +id : numbers[0];
+  number = +id;
   const tasks = tickets.get(number);
   code = Object.hasOwn(tasks, key) ? key : Object.keys(tasks)[0];
   task = tasks[code];
   step = Number.isInteger(+index) ? Math.min(task.steps.length - 1, Math.max(0, +index - 1)) : 0;
   const url = route(number, code, step);
   if (location.hash !== url) history.replaceState(null, '', url);
-  closePopup();
   if (task !== oldTask) {
     navigation();
-    switchView(false);
-  } else if (!$('#photo').hidden) {
-    switchView(false);
+    magnify(0);
   }
   steps();
   showText();
@@ -258,20 +303,6 @@ viewport.addEventListener('click', e => {
   magnify(zoom ? 0 : 4, e.offsetX - viewport.scrollLeft, e.offsetY - viewport.scrollTop);
 });
 
-function switchView(photo) {
-  if (photo) {
-    $('#photo').src = 'photos/' + task.photo + '.jpg';
-    $('#photo').alt = 'Фото билета № ' + number + ', ' + task.title.toLowerCase();
-  }
-  $('#photo').hidden = !photo;
-  $('#drawing').toggleAttribute('hidden', photo);
-  $('#legend').hidden = photo;
-  $('#showDrawing').setAttribute('aria-pressed', !photo);
-  $('#showPhoto').setAttribute('aria-pressed', photo);
-  magnify(0);
-}
-$('#showDrawing').onclick = () => switchView(false);
-$('#showPhoto').onclick = () => switchView(true);
 $('#expand').onclick = () => {
   const expanded = document.body.classList.toggle('expanded');
   for (const selector of ['header', '.navigation', '#solution']) $(selector).inert = expanded;
@@ -288,7 +319,7 @@ function move(by) {
 $('.full-nav button:first-child').onclick = () => move(-1);
 $('.full-nav button:last-child').onclick = () => move(1);
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (!task || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (e.key === 'Escape') {
     if (opened) closePopup(true);
     else if (document.body.classList.contains('expanded')) $('#expand').click();
