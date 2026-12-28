@@ -45,7 +45,7 @@ article:focus-visible, #viewport:focus-visible { outline-offset: -3px }
 header { background: white; border-bottom: 1px solid var(--border) }
 .bar, .navigation, .adjacent, #tasks, .toolbar, .zoom, .step-info, #steps, .controls, .full-nav { display: flex; align-items: center }
 .bar { height: 68px; gap: 12px }
-.brand { font-size: 19px; font-weight: 640; letter-spacing: -.025em }
+.brand { gap: 12px; font-size: 19px; font-weight: 640; letter-spacing: -.025em }
 .course { border-left: 1px solid #cdd6e3; padding-left: 16px; margin-left: 4px; font-size: 16px; font-weight: 540; color: var(--muted) }
 .outline { background: white; border: 1px solid var(--border); border-radius: 10px; height: 40px; padding: 0 15px; font-size: 14px; font-weight: 530; box-shadow: 0 1px 2px #12265306 }
 #share { margin-left: auto }
@@ -69,9 +69,8 @@ button[aria-expanded=true] { color: var(--primary) }
 #board { position: relative; overflow: hidden }
 .toolbar { padding: 0 18px 0 24px; gap: 22px; height: 64px; flex: none; border-bottom: 1px solid var(--border); color: var(--muted) }
 .toolbar button { font-size: 15px; font-weight: 520 }
-.toolbar button[aria-pressed] { position: relative; height: 100% }
-.toolbar button[aria-pressed=true] { color: var(--primary) }
-.toolbar button[aria-pressed=true]::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary) }
+.drawing-label { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 550; color: var(--text) }
+.drawing-label .icon { color: var(--primary) }
 .zoom { margin-left: auto; color: var(--text) }
 .zoom button, #expand, .full-nav button, #key button { width: 36px; height: 36px; border-radius: 8px }
 #scale { width: 54px; font-size: 14px; font-variant-numeric: tabular-nums }
@@ -88,7 +87,7 @@ button[aria-expanded=true] { color: var(--primary) }
 #viewport.enlarged { cursor: grab; overscroll-behavior: contain }
 #viewport.dragging { cursor: grabbing }
 #paper { width: 100%; height: 100%; display: grid; place-items: center }
-#drawing, #photo { grid-area: 1/1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; pointer-events: none }
+#drawing { grid-area: 1/1; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; pointer-events: none }
 #paper { grid-template: minmax(0,1fr) / minmax(0,1fr) }
 #legend { position: absolute; left: 18px; bottom: 18px; gap: 8px; height: 36px; font-size: 13px; padding-inline: 12px; border-radius: 9px; color: #475671; box-shadow: 0 2px 6px #15223a0a }
 #legend .icon { width: 17px; transform: none }
@@ -116,8 +115,6 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
 #description b { font-weight: 635 }
 #description .note { display: flex; gap: 11px; margin-top: 22px; padding: 16px; background: #f1f5fd; color: #465877; font-size: 15px; border-radius: 12px; line-height: 1.53 }
 .note .icon { margin-top: 2px; color: var(--primary) }
-#source { font-size: 13px; color: var(--muted); margin-top: 16px }
-#source:empty { display: none }
 .controls { gap: 12px; border-top: 1px solid var(--border); padding: 20px var(--panel-pad) }
 .controls a { font-size: 16px; height: 48px; border-radius: 11px; gap: 10px; font-weight: 555; padding: 0 24px }
 #next { background: var(--primary); color: white; flex: 1 }
@@ -143,7 +140,7 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
 #contents [aria-current] { background: var(--light); color: var(--primary) }
 @media (hover: hover) {
   .outline:not([aria-disabled]):hover, #tickets a[href]:hover, #contents a:hover, .zoom button:enabled:hover, #expand:hover, .full-nav button:enabled:hover, #key button:hover { color: var(--primary); background: var(--light); border-color: #bccff2 }
-  #tasks a[href]:hover, #ticket:hover, #stepMenu:hover, .toolbar button[aria-pressed]:hover { color: var(--primary) }
+  #tasks a[href]:hover, #ticket:hover, #stepMenu:hover { color: var(--primary) }
   #next:hover { background: #134acb }
   #jump:hover { text-decoration: underline }
   #steps a:hover::before { background: #5282f9 }
@@ -178,10 +175,9 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .toolbar { padding: 0 12px 0 16px; height: 56px; gap: 14px }
   #expand::before { left: -7px }
   .controls a { padding-inline: 16px }
-  .of-ticket { display: none }
 }
 @media (max-width: 925px) {
-  .toolbar button[aria-pressed] .icon, .adjacent span { display: none }
+  .adjacent span { display: none }
   .adjacent a { padding: 0; width: 40px }
   .toolbar { gap: 10px }
   #expand::before { display: none }
@@ -194,7 +190,7 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .wrap { width: min(94%, 640px) }
   .bar { height: 56px; gap: 8px }
   .logo { width: 25px; height: 30px }
-  .brand { font-size: clamp(14px, 3.9vw, 18px) }
+  .brand { gap: 8px; font-size: clamp(14px, 3.9vw, 18px) }
   .course { padding-left: 8px; margin: 0; font-size: 13px; white-space: nowrap }
   #share { height: 36px; width: 36px; flex: none; padding: 0 }
   #share span, #tasks span, .adjacent { display: none }
@@ -228,7 +224,6 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
 }
 @media (min-width: 420px) and (max-width: 780px) {
   .toolbar { gap: 16px; padding-inline: 14px }
-  .toolbar button[aria-pressed] .icon { display: block }
 }
 @media (max-width: 370px) {
   .course { display: none }
@@ -265,7 +260,6 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .controls { position: static; padding: 8px; gap: 6px }
   .controls a { padding-inline: 8px; font-size: 14px }
   .toolbar { padding-inline: 6px; gap: 6px }
-  .toolbar button[aria-pressed] .icon { display: none }
   .zoom button, #expand { width: 28px }
   .navigation { justify-content: start; gap: 16px }
   .adjacent { display: flex }
@@ -299,4 +293,51 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .toolbar { height: 38px }
   .controls { padding-block: 4px }
   .controls a { height: 36px }
+}
+
+/* Ticket catalog */
+.catalog-heading { display: flex; align-items: baseline; gap: 18px; margin: 36px 0 24px }
+#totals { font-size: 15px; color: var(--muted) }
+#catalog { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding-bottom: 32px }
+#catalog section {
+  position: relative;
+  padding: 0 18px 18px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px #15223a04;
+}
+#catalog h2 { font-size: 21px; font-weight: 610; letter-spacing: -.03em }
+#catalog h2 a { width: 100%; justify-content: space-between; height: clamp(88px, 12vh, 118px) }
+#catalog h2 a::after { content: ''; position: absolute; inset: 0; border-radius: 16px }
+#catalog svg { width: 38%; height: 80%; fill: none; stroke: #95b3ee; stroke-width: 2; stroke-linejoin: round }
+#catalog .res, #catalog .vis, #catalog .resh { stroke: #275bd9; stroke-width: 4 }
+#catalog .hid, #catalog .resh, #catalog .aux { stroke-dasharray: 6 4 }
+#catalog section div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+#catalog div a { position: relative; font-size: 16px; font-weight: 560; height: 42px; border-radius: 9px; background: var(--light); color: var(--primary) }
+#catalog div [aria-disabled] { color: #a0acbe; background: #f5f6f9 }
+@media (hover: hover) {
+  .brand:hover, #catalog h2 a:hover { color: var(--primary) }
+  #catalog section:hover { border-color: #b6c9f3; box-shadow: 0 4px 14px #2356ac0d }
+  #catalog div a[href]:hover { color: white; background: var(--primary) }
+}
+@media (max-width: 1100px) {
+  #catalog { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 780px) {
+  .catalog-heading { margin: 24px 0 18px; justify-content: space-between; gap: 4px }
+  #totals { font-size: 13px }
+  #catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  #catalog section { padding: 0 12px 12px; border-radius: 14px }
+  #catalog h2 { font-size: 18px }
+  #catalog h2 a { height: 74px; gap: 4px }
+  #catalog section div { gap: 5px }
+  #catalog div a { height: 40px; font-size: 15px }
+}
+@media (max-width: 360px) {
+  #catalog { gap: 8px }
+  #catalog section { padding: 0 8px 8px }
+  #catalog h2 { font-size: 16px }
+  #catalog h2 a { height: 62px }
+  #catalog div a { height: 38px }
 }
