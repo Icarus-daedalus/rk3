@@ -160,6 +160,7 @@ function draw() {
 function render() {
   const [, id, key, index] = location.hash.split('/');
   const oldTask = task;
+  const focusedNav = document.activeElement?.closest('#tasks, #steps');
   number = tickets.has(+id) ? +id : numbers[0];
   const tasks = tickets.get(number);
   code = Object.hasOwn(tasks, key) ? key : Object.keys(tasks)[0];
@@ -177,6 +178,7 @@ function render() {
   steps();
   showText();
   draw();
+  focusedNav?.querySelector('[aria-current]')?.focus({ preventScroll: true });
   if (!document.body.classList.contains('expanded')) window.scrollTo(0, 0);
 }
 
@@ -293,6 +295,10 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (opened) return;
+  if (e.target === viewport && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    magnify(zoom ? 0 : 4);
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     move(e.key === 'ArrowRight' ? 1 : -1);
