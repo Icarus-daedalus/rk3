@@ -15,9 +15,25 @@ for (const task of tasks) {
   ids.add(id);
   assert(vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0, id);
   assert(els.length && task.steps.length, id);
+  for (const el of els) {
+    const end = el.e ?? task.steps.length;
+    assert(Number.isInteger(el.s) && Number.isInteger(end), id);
+    assert(0 <= el.s && el.s < end && end <= task.steps.length, 'Ошибочный интервал в ' + id);
+    if (el.t === 'p') {
+      assert(el.d.trim() && !/NaN|Infinity|undefined/.test(el.d), 'Ошибка пути в ' + id);
+    } else {
+      assert(['t', 'd'].includes(el.t) && Number.isFinite(el.x) && Number.isFinite(el.y), id);
+    }
+  }
   for (const step of task.steps) {
     assert(step.t.trim() && step.x.trim(), 'Пустой шаг в ' + id);
     steps++;
+  }
+}
+
+for (let n = 11; n <= 24; n++) {
+  for (const letter of 'АБВ') {
+    assert(ids.has('t' + n + '-' + letter), 'Нет задачи ' + n + letter);
   }
 }
 

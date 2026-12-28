@@ -54,7 +54,12 @@ function thumbnail(item) {
 }
 
 function buildCatalog() {
-  $('#totals').textContent = numbers.length + ' билетов · ' + TASKS.length + ' задачи';
+  const plurals = new Intl.PluralRules('ru');
+  const count = (n, forms) => n + ' ' + forms[plurals.select(n)];
+  $('#totals').textContent = [
+    count(numbers.length, { one: 'билет', few: 'билета', many: 'билетов' }),
+    count(TASKS.length, { one: 'задача', few: 'задачи', many: 'задач' })
+  ].join(' · ');
   for (const [n, items] of tickets) {
     const card = document.createElement('section');
     const first = Object.values(items)[0];
@@ -165,6 +170,7 @@ function showText() {
 function draw() {
   const svg = $('#drawing');
   svg.classList.toggle('overview', step < 2);
+  svg.classList.toggle('answer', step === task.steps.length - 1);
   svg.setAttribute('viewBox', task.vb.join(' '));
   svg.setAttribute('aria-label', [task.group, task.title, titleOf(task.steps[step])].join(', '));
   const parts = document.createDocumentFragment();

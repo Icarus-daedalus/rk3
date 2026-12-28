@@ -158,6 +158,8 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
 #drawing .aux { stroke-dasharray: 3 1.2 }
 #drawing .pnl { stroke: #999; stroke-width: .25; stroke-dasharray: 1.5 1 }
 #drawing .h:is(.vis,.hid,.thin,.res,.resh) { stroke: var(--red) }
+#drawing.answer :is(.res,.resh) { stroke: var(--red); stroke-width: 1.05 }
+#drawing.answer .resh { stroke-width: .7; stroke-dasharray: 2.4 1.45 }
 #drawing .h.thin { stroke-width: .42 }
 #drawing .h:is(.tl,.aux,.auxs,.cons) { stroke-width: .5; opacity: 1 }
 #drawing text { font: italic calc(var(--label) * 1.2px) Arial, sans-serif; fill: #111; paint-order: stroke; stroke: #ffffffcf; stroke-width: .55 }
