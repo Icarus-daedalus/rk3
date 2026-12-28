@@ -24,4 +24,6 @@
 
 ## GitHub Pages
 
-В разделе [Settings → Pages](https://github.com/Icarus-daedalus/rk3/settings/pages) выберите **GitHub Actions** в поле **Source**. При обновлении сайта в ветке `main` GitHub Actions публикует содержимое каталога `site`.
+[Открыть сайт](https://icarus-daedalus.github.io/rk3/) · [Перейти к задаче 6Б](https://icarus-daedalus.github.io/rk3/#/6/b/2)
+
+После изменения сайта в `main` GitHub Actions проверяет данные и переносит содержимое каталога `site` в корень ветки `gh-pages`. Из этой ветки GitHub Pages публикует сайт. Историю сборок можно посмотреть в [Actions](https://github.com/Icarus-daedalus/rk3/actions).
