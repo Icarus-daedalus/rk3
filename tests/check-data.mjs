@@ -7,7 +7,8 @@ const tasks = JSON.parse(data.replace(/^const TASKS\s*=\s*/, '').replace(/;\s*$/
 const ids = new Set();
 let steps = 0;
 
-assert.equal(tasks.length, 24 * 3, 'Ожидается по три задачи в каждом из 24 билетов');
+const tickets = 30;
+assert.equal(tasks.length, tickets * 3, 'Ожидается по три задачи в каждом билете');
 for (const task of tasks) {
   const { id, vb, els } = task;
   assert.match(id, /^t[1-9]\d*-[АБВ]$/);
@@ -31,7 +32,7 @@ for (const task of tasks) {
   }
 }
 
-for (let n = 1; n <= 24; n++) {
+for (let n = 1; n <= tickets; n++) {
   for (const letter of 'АБВ') {
     assert(ids.has('t' + n + '-' + letter), 'Нет задачи ' + n + letter);
   }

@@ -6,7 +6,7 @@ x points right, y towards the observer, z upwards. SVG ordinate is -z or y+offse
 
 import itertools
 import json
-from math import atan2, cos, hypot, pi, radians, sin, sqrt
+from math import acos, atan2, cos, hypot, pi, radians, sin, sqrt
 from pathlib import Path
 
 import numpy as np
@@ -185,23 +185,29 @@ def triangle(p, q, s, end, sign=1, label_offset=(4, 1)):
 
 def poly(n):
     # For each case, P lies in the normal plane and U + t W is its intersected line.
-    par = n in (16, 19, 24)
-    fixed = n in (11, 17)
+    par = n in (16, 19, 24, 29, 30)
+    fixed = n in (11, 17, 25, 27)
     diagonal = n in (8, 9, 23)
     # The drawings in 8А and 9А have opposite orientations.
     side = {8: -1, 9: 1}.get(n)
-    rect = par or n in (15, 22)
-    title = "квадрата" if n in (16, 23) else "прямоугольника"
+    rect = par or n in (15, 22, 26, 28)
+    title = "квадрата" if n in (16, 29) else "прямоугольника"
     if par:
         question = f"Пересечь параллельные прямые a и b двумя другими прямыми так, чтобы точки пересечения стали вершинами {title} ABCD."
-        if n != 16:
+        if n not in (16, 29):
             question += " Большие стороны лежат на a и b. Отношение большей стороны к меньшей равно 1,25."
+    elif n == 25:
+        question = "Построить проекции равнобедренного треугольника ABC с вершиной A на прямой b и основанием BC на прямой a. Основание вдвое больше высоты AK. На чертеже задана точка K."
     elif fixed:
         question = (
             "Построить проекции равностороннего треугольника ABC с вершиной A на прямой a и основанием BC на прямой b."
             if n == 11
             else "Построить проекции прямоугольного равнобедренного треугольника ABC с вершиной A на прямой b и гипотенузой BC на прямой a."
         ) + " Точка K — середина BC."
+    elif n == 26:
+        question = "Построить проекции прямоугольника ABCD со стороной BC на прямой a. Сторона BC в 1,5 раза больше AB."
+    elif n == 28:
+        question = "Построить проекции квадрата ABCD со стороной BC на прямой a."
     elif rect:
         question = "Построить проекции прямоугольника ABCD со стороной BC на прямой a. BC в 1,25 раза больше AB."
     elif n == 8:
@@ -216,14 +222,14 @@ def poly(n):
         both(0, "vis", p, q)
         for f, m in zip(views, ["″", "′"]):
             v = f(p + frac * (q - p))
-            dx = -8 * side if side else -5
+            dx = -8 * side if side else 5 if n == 29 else -5
             dy = -3 if f == front else -2 if n == 8 else 6
             label(0, v + V(dx, dy), name + m)
         for a in [p, q]:
             if abs(a[1] + a[2]) > 0.01:
                 line(0, "cons", front(a), plan(a))
 
-    base = "b" if n in (11, 24) else "a"
+    base = "b" if n in (11, 24, 30) else "a"
     other = ("a" if base == "b" else "b") if fixed or par else base
     pp = "K" if fixed else "A"
     qq = "A" if fixed else "B" if rect else "O" if diagonal else "K"
@@ -231,18 +237,23 @@ def poly(n):
         sign = 1 if n == 11 else -1
         D = V(sign * 60, 90, 98)
         P = D * 0.5
-        U = V(0, 90, 78)
-        W = V(-sign * 60, -32, -44)
+        U = V(0, 90, 80 if n in (25, 27) else 78)
+        W = V(-sign * 60, -31 if n in (25, 27) else -32, -44)
         given(V(0, 0, 0), D, base, 0.73)
-        given(U, U + W, other)
+        given(U, U + W, other, 0.32 if n in (25, 27) else 0.6)
     elif par:
-        sign = 1 if n == 24 else -1
-        D = V(sign, 1.08, 1)
-        P = 48 * D
-        U = V(-sign * 66, 12, 0)
+        sign = 1 if n in (24, 30) else -1
+        if n in (29, 30):
+            D = V(sign, 1.1, 1)
+            P, U = 50 * D, V(-sign * 70, 13, 0)
+            given(V(0, 0, 0), 61 * D, base, 0.5)
+            given(U, U + 80 * D, other, 0.56)
+        else:
+            D = V(sign, 1.08, 1)
+            P, U = 48 * D, V(-sign * 66, 12, 0)
+            given(V(0, 0, 0), 58 * D, base, 0.4)
+            given(U, U + 77 * D, other, 0.43)
         W = D
-        given(V(0, 0, 0), 58 * D, base, 0.4)
-        given(U, U + 77 * D, other, 0.43)
     else:
         D, P = {
             8: (V(-59, 91, 102), V(30, 75, 61)),
@@ -251,14 +262,31 @@ def poly(n):
             22: (V(55, 81, 90), V(-40, 48, 31)),
             21: (V(-60, 84, 97), V(30, 71, 57)),
             23: (V(-60, 90, 96), V(30, 75, 60)),
+            26: (V(-60, 91, 101), V(45, 55, 36)),
+            28: (V(59, 90, 100), V(-45, 56, 36)),
         }[n]
         U, W = V(0, 0, 0), D
         given(U, D, base, 0.8)
     axis(min(P[0], U[0], (U + W)[0], 0) - 19, max(P[0], U[0], (U + W)[0], 0) + 18)
-    pair(0, P, pp, None, (-5, -2) if P[0] < 0 else (5, -2), "pdot")
+    if n in (29, 30):
+        line(0, "cons", front(P), plan(P))
+        point(0, front(P), "A″", delta=(-5 * sign, -3), color="pdot")
+        point(0, plan(P), "A′", delta=(5 * sign, -2), color="pdot")
+    else:
+        pair(0, P, pp, None, (-5, -2) if P[0] < 0 else (5, -2), "pdot")
     Q = U + W * (D @ (P - U)) / (D @ W)
     assert abs((Q - P) @ D) < 1e-6
-    if fixed:
+    if n == 25:
+        goal = "В равнобедренном треугольнике высота AK делит основание пополам. По условию BC = 2AK, поэтому <b>KB = KC = AK</b>. Чтобы найти A, пересечём b плоскостью Σ, проходящей через K перпендикулярно a."
+    elif n == 27:
+        goal = "В прямоугольном треугольнике медиана к гипотенузе равна её половине. Так как катеты равны, эта медиана служит и высотой. Значит, AK ⟂ a и AK = BK = CK. Найдём A на b в плоскости Σ через K, перпендикулярной a."
+    elif n == 28:
+        goal = "Из заданной вершины A опустим перпендикуляр AB на a. Он задаёт длину стороны квадрата. От B вдоль a можно отложить эту длину в любую из двух сторон."
+    elif n in (29, 30):
+        goal = f"По чертежу A лежит на {base}. Найдём B на {other}, проведя через A плоскость Σ перпендикулярно обеим параллельным прямым. Длина AB равна расстоянию между прямыми. " + (
+            "У квадрата AD = AB." if n == 29 else "Большая сторона AD лежит на b и равна 1,25 AB."
+        )
+    elif fixed:
         goal = f"Высота AK проходит через середину K стороны BC. Проведём через K плоскость Σ перпендикулярно {base}. На пересечении с {other} получим A."
     elif n == 8:
         goal = "Диагонали ромба перпендикулярны и делятся в точке пересечения O пополам. Найдём O как основание перпендикуляра из A на a. Тогда AC = 2AO, а OB = OD = ¾ AO."
@@ -293,10 +321,11 @@ def poly(n):
     I, J = meet(H), meet(F)
     for d, T, name in [(H, I, "h"), (F, J, "f")]:
         u = unit(T - P) if norm(T - P) > 1e-6 else unit(d)
-        both(2, "aux", P - u * 11, T + u * 11, 4)
+        tail = P - u * (19 if n >= 25 else 11)
+        both(2, "aux", tail, T + u * 11, 4)
         for f, m in zip(views, ["″", "′"]):
             dy = 5 if side and name == "h" and f == front else -2
-            label(2, f(P - u * 11) + V(0, dy), name + m, 4, "alb")
+            label(2, f(tail) + V(0, dy), name + m, 4, "alb")
     step(
         f"{qq} = {other} ∩ Σ",
         f"Через {other} проведи фронтально-проецирующую плоскость Γ. Её проекция Γ″ совпадает с {other}″. Отметь 1″ и 2″ на пересечениях с h″ и f″. Перенеси их на h′ и f′. Тогда <b>{qq}′ = 1′2′ ∩ {other}′</b>. По линии связи найди {qq}″ на {other}″. При необходимости продолжи линии.",
@@ -310,6 +339,10 @@ def poly(n):
         line(3, "cons", front(Q), plan(Q))
         point(3, front(Q), "O″", delta=(7 * side, 5))
         point(3, plan(Q), "O′", delta=(7 * side, -1))
+    elif n in (29, 30):
+        line(3, "cons", front(Q), plan(Q))
+        point(3, front(Q), "B″", delta=(-5 * sign, -3))
+        point(3, plan(Q), "B′", delta=(-5 * sign, 6))
     else:
         pair(3, Q, qq, None, (-4, 5))
     A, K = (Q, P) if fixed else (P, Q)
@@ -320,16 +353,30 @@ def poly(n):
         f"Соедини проекции точек {pp} и {qq}. В точке {qq}′ восстанови перпендикуляр к {pp}′{qq}′. Отложи на нём разность высот Δz между {pp}″ и {qq}″. Гипотенуза полученного треугольника даёт <b>|{ab}| ≈ {fmt(length)}</b> в единицах схемы.",
     )
     both(4, "thin", P, Q)
-    q0 = triangle(P, Q, 4, 6, 1 if Q[0] > P[0] else -1,
-                  (-7 * side, 4) if side else (4, 1))
-    point(4, q0, qq + "₀", 6, (7 * side, 3) if side else (4, -3))
+    dz_offset, tip_offset = ((-7 * side, 4), (7 * side, 3)) if side else ((4, 1), (4, -3))
+    if n in (25, 27):
+        dz_offset, tip_offset = (7, 2), (-2, 6)
+    elif n >= 25:
+        sign = 1 if Q[0] > P[0] else -1
+        dz_offset, tip_offset = (8 * sign, -4), (5 * sign, 6)
+        if n == 26:
+            tip_offset = (4, 7)
+        if n == 29:
+            dz_offset = (5, 6)
+        if n == 30:
+            dz_offset = (5, -1)
+    q0 = triangle(P, Q, 4, 6, 1 if Q[0] > P[0] else -1, dz_offset)
+    point(4, q0, qq + "₀", 6, tip_offset)
     if n == 8:
         factor = 0.75
         method = "Отношение полудиагоналей совпадает с отношением диагоналей. Раздели гипотенузу A′O₀ пополам, затем каждую половину ещё пополам. Отрезок от A′ до третьей отметки T равен ¾ AO. Это натуральная длина OB и OD."
     elif n in (11, 21):
         factor = 1 / sqrt(3)
         method = "Половина угла при A равна 30°. На натуральной длине AK построй в A угол 30° (половину угла равностороннего треугольника), в K — перпендикуляр к AK. Их лучи пересекутся в B₀. Получаем KB = KC = AK/√3."
-    elif n in (15, 19, 22, 24):
+    elif n == 26:
+        factor = 1.5
+        method = "Раздели отрезок A′B₀ пополам. На его продолжении за B₀ отложи ещё половину до T. Тогда A′T = 3AB/2. Эта длина нужна для сторон BC и AD."
+    elif n in (15, 19, 22, 24, 30):
         factor = 1.25
         method = "Раздели натуральную длину AB на четыре равные части по теореме Фалеса. Прибавь к ней ещё одну такую часть. Получится 5/4 длины AB."
     elif diagonal:
@@ -338,6 +385,10 @@ def poly(n):
     else:
         factor = 1
         method = {
+            25: "Так как основание BC вдвое больше высоты, от K в обе стороны нужно отложить по одной высоте. Возьми циркулем длину K′A₀. Это и есть KB.",
+            27: "Середина гипотенузы K служит центром описанной окружности. Возьми её радиус K′A₀ для обеих половин гипотенузы.",
+            28: "Для квадрата BC = AB. Возьми циркулем длину гипотенузы A′B₀. Её нужно перенести на прямую a от точки B с учётом наклона прямой.",
+            29: "На прямой a должна лежать сторона AD, равная расстоянию между a и b. Возьми циркулем длину A′B₀. Отрезок A′B′ на плане короче стороны квадрата.",
             16: "У квадрата AD = AB. Расстояние между прямыми уже найдено, оно задаёт и длину стороны на a.",
             17: "В прямоугольном треугольнике середина гипотенузы равноудалена от трёх вершин. Поэтому KB = KC = KA.",
         }[n]
@@ -362,6 +413,12 @@ def poly(n):
             v = -v
         path(5, "tl", [a0, b0 + v, b0], 6)
         point(5, b0 + v, "B₀", 6)
+    elif n == 26:
+        t = plan(A) + factor * (q0 - plan(A))
+        point(5, (plan(A) + q0) / 2, "", 6)
+        point(5, t, "T", 6)
+        line(5, "res", plan(A), t, 6)
+        assert np.isclose(norm(t - plan(A)), target)
     elif factor > 1:
         for i in range(1, 6):
             point(5, plan(P) + (q0 - plan(P)) * i / 4, "", 6)
@@ -371,7 +428,17 @@ def poly(n):
     direction = unit(D) * (-1 if par else 1)
     B = origin + direction * target
     opposite = origin - direction * target
-    if side:
+    if n >= 25:
+        p, q = seg
+        transfer = (
+            f"На прямой {base} выбери M так, чтобы {p}M было длиннее {seg}. В M′ проведи перпендикуляр к {base}′ и отложи разность высот M и {p} до M₀."
+            f"<br>На гипотенузе {p}′M₀ отложи от {p}′ длину {seg} до {q}₀. Из {q}₀ проведи параллель к M₀M′ до {base}′. Получишь {q}′. Перенеси её на {base}″ по линии связи."
+        )
+        if fixed:
+            transfer += " Отрази B′ и B″ относительно K′ и K″, чтобы получить C′ и C″."
+        else:
+            transfer += f" Если выбрать другое направление от {p}, получится второе решение."
+    elif side:
         transfer = (
             "На прямой a выбери точку M достаточно далеко от O. Если нужно, продолжи прямую. Построй натуральную длину O′M₀ по проекции O′M′ и разности высот M и O."
             "<br>На гипотенузе отложи от O′ найденную длину OB до B₀. Через B₀ проведи параллель к M′M₀ до пересечения с a′ в B′. Найди B″ на a″ по линии связи. Отрази B′ и B″ относительно O′ и O″, чтобы получить D′ и D″."
@@ -385,26 +452,43 @@ def poly(n):
             else " При другом выборе направления получится второе решение."
         )
     step(f"Перенос длины на {base}", transfer)
-    scale = 1.24 if side else 1.14
+    scale = 1.24 if side or n >= 25 else 1.14
+    if n in (29, 30):
+        scale = norm(P) / target  # use the point where both views meet x
     M = origin + direction * target * scale
-    if side and norm(M) > norm(D):
+    if (side or n in (25, 26, 27, 28)) and norm(M) > norm(D):
         both(6, "thin", D, M, 7)
-    pair(6, M, "M", 7, (6 * side, 1) if side else (-4, -2), "adot")
-    m0 = triangle(origin, M, 6, 7, 1 if direction[0] < 0 else -1)
+    sign = 1 if direction[0] < 0 else -1
+    if n in (29, 30):
+        point(6, plan(M), "M′ ≡ M″", 7, (-11 * sign, -3), "adot")
+        sign *= -1
+    else:
+        pair(6, M, "M", 7, (6 * side, 1) if side else (-4, -2), "adot")
+    m0 = triangle(origin, M, 6, 7, sign)
     cut = plan(origin) + (m0 - plan(origin)) / scale
-    if side:
+    if side or n >= 25:
         point(6, m0, "M₀", 7, (0, 6), "adot")
         assert np.isclose(norm(cut - plan(origin)), target)
         assert np.allclose(plan(B) - cut, (plan(M) - m0) / scale)
     line(6, "aux", cut, plan(B), 7)
     point(6, cut, seg[1] + "₀", 7)
-    pair(6, B, seg[1], delta=(6 * side, 1) if side else (4, -3))
+    if n in (29, 30):
+        line(6, "cons", front(B), plan(B))
+        point(6, front(B), "D″", delta=(-5 * D[0], -2))
+        point(6, plan(B), "D′", delta=(6 * D[0], -2))
+    else:
+        pair(6, B, seg[1], delta=(6 * side, 1) if side else (4, -3))
     if not rect:
         pair(6, opposite, "D" if diagonal else "C", delta=(-7 * side, 1) if side else (4, -3))
     both(6, "thin" if diagonal else "res", origin if rect else opposite, B)
     if rect:
         last = B + Q - A if par else A + B - Q
-        pair(7, last, "C" if par else "D")
+        if n in (29, 30):
+            line(7, "cons", front(last), plan(last))
+            point(7, front(last), "C″", delta=(-5 * D[0], -3))
+            point(7, plan(last), "C′", delta=(-5 * D[0], 6))
+        else:
+            pair(7, last, "C" if par else "D")
         shape = [A, Q, last, B, A] if par else [A, Q, B, last, A]
         finish = (
             (
@@ -417,6 +501,11 @@ def poly(n):
             + f" На каждом виде обведи ABCD. Проверь, что AD = BC ≈ {fmt(target)}, AB = CD ≈ {fmt(length)}. Диагонали равны."
         )
         assert abs((Q - A) @ (last - Q if par else B - Q)) < 1e-6
+        assert np.allclose([norm(q - p) for p, q in zip(shape, shape[1:])],
+                           [length, target, length, target])
+        assert np.isclose(norm(shape[0] - shape[2]), norm(shape[1] - shape[3]))
+        if n in (28, 29):
+            finish += " Все стороны равны, смежные стороны перпендикулярны. Получился квадрат."
     elif diagonal:
         C = 2 * K - A
         pair(7, C, "C", delta=(6 * side, 1) if side else (4, -3))
@@ -432,24 +521,49 @@ def poly(n):
         shape = [A, B, opposite, A]
         finish = "Соедини A, B и C на каждом виде. " + (
             f"Катеты равны AK·√2 ≈ {fmt(length * sqrt(2))}. Гипотенуза BC = 2AK ≈ {fmt(2 * length)}. По обратной теореме Пифагора угол A прямой."
-            if n == 17
+            if n in (17, 25, 27)
             else f"По теореме Пифагора AB = AC = √(AK² + KB²) = 2KB = BC ≈ {fmt(2 * target)}. Треугольник равносторонний."
         )
+    if n in (25, 27):
+        assert np.allclose((B + opposite) / 2, K)
+        assert np.isclose((B - A) @ (opposite - A), 0)
+        assert np.isclose(norm(B - opposite), 2 * length)
+        if n == 25:
+            finish = f"Соедини A, B и C на обоих видах. BC = 2AK ≈ {fmt(2 * length)}. Из равенства KB и KC и условия AK ⟂ BC следует AB = AC ≈ {fmt(length * sqrt(2))}. Получившийся треугольник также прямоугольный."
     step("Ответ и проверка", finish)
     for f in views:
         path(7, "res", map(f, shape))
     endtask()
 
 
-for num in (8, 9, 11, 15, 16, 17, 19, 21, 22, 23, 24):
+for num in (8, 9, 11, 15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30):
     poly(num)
 
 
 # Surfaces shared by the tangent-plane and intersection problems.
-def vertical_cone(x, r, h):
-    path(0, "vis", [V(x - r, 0), V(x, -h), V(x + r, 0)])
+def outline_circle(center, r, hidden=()):
+    """Draw the plan outline, splitting it at the limits of any obscured arcs."""
+    if not hidden:
+        circ(0, "vis", center, r)
+        return
+    for i, (a, b) in enumerate(hidden):
+        next_a = hidden[i+1][0] if i+1 < len(hidden) else hidden[0][0] + 2*pi
+        circ(0, "hid", center, r, None, a, b)
+        circ(0, "vis", center, r, None, b, next_a)
+
+
+def vertical_cone(x, r, h, hidden=(), covered=None):
+    if covered is None:
+        path(0, "vis", [V(x - r, 0), V(x, -h), V(x + r, 0)])
+    else:
+        z0, z1 = covered
+        p = V(x + r*(1-z0/h), -z0)
+        q = V(x + r*(1-z1/h), -z1)
+        path(0, "vis", [V(x - r, 0), V(x, -h), q])
+        line(0, "hid", q, p)
+        line(0, "vis", p, V(x + r, 0))
     line(0, "axis", V(x, 4), V(x, -h - 4))
-    circ(0, "vis", V(x, off), r)
+    outline_circle(V(x, off), r, hidden)
     crosshair(x, off, r)
 
 
@@ -477,14 +591,20 @@ def ring(R, r, quarter):
     line(0, "axis", V(left - (4 if quarter else r + 4), off), V(R + r + 4, off))
 
 
-def sphere(n):
-    x, y, z, r = (0, 0, 0, 56) if n == 22 else (22, 0, 40, 40)
-    circ(0, "vis", V(x, -z), r, None, -pi if n == 22 else -2 * pi, 0)
-    if n == 22:
-        line(0, "axis", V(x, 4), V(x, -60))
+def sphere(n, hidden=None):
+    x, y, z, r = {
+        22: (0, 0, 0, 56),
+        24: (22, 0, 40, 40),
+        25: (24, 0, 0, hypot(29, 35)),
+        28: (0, 0, 0, 50),
+        30: (22.5, 0, 40, 40),
+    }[n]
+    circ(0, "vis", V(x, -z), r, None, -pi if z == 0 else -2 * pi, 0)
+    if z == 0:
+        line(0, "axis", V(x, 4), V(x, -r - 4))
     else:
         crosshair(x, -z, r)
-    circ(0, "vis", V(x, y + off), r)
+    outline_circle(V(x, y + off), r, hidden(x, r) if hidden else ())
     crosshair(x, y + off, r)
     return V(x, y, z), r
 
@@ -503,12 +623,13 @@ def slant():
     return V(34, 0, 70)
 
 
-offsets = {8: 58, 15: 59, 16: 55, 17: 55, 19: 69, 21: 53, 22: 64, 23: 58, 24: 62}
+offsets = {8: 58, 15: 59, 16: 55, 17: 55, 19: 69, 21: 53, 22: 64, 23: 58, 24: 62,
+           25: 64, 26: 53, 27: 54, 28: 61, 29: 61, 30: 63}
 
 
 def tangent(n):
-    cone = n in (15, 17)
-    ball = n in (22, 24)
+    cone = n in (15, 17, 27)
+    ball = n in (22, 24, 25, 28, 30)
     name = "конуса" if cone else "сферы" if ball else "цилиндра" if n == 19 else "тора"
     start(
         n,
@@ -516,17 +637,20 @@ def tangent(n):
         f"Дать определения касательной плоскости и нормали. Описать алгоритм построения и построить их проекции для поверхности {name} в точке A.",
         offsets[n],
     )
-    axis(-86 if n not in (16, 21) else -15, 108 if n in (16, 21) else 83)
+    extents = {16: (-15, 108), 21: (-15, 108), 25: (-38, 81),
+               26: (-15, 106), 27: (-56, 56), 28: (-62, 62), 30: (-42, 75)}
+    axis(*extents.get(n, (-86, 83)))
     step(
         "Касательная плоскость и нормаль",
         "В регулярной точке A касательные к кривым на поверхности образуют <b>касательную плоскость τ</b>. Её задают две пересекающиеся в A касательные разных направлений. <b>Нормаль n</b> проходит через A перпендикулярно τ. Найдём вторую проекцию A, затем зададим плоскость и проверим перпендикулярность.",
     )
     if cone:
-        r, h = (40, 86) if n == 15 else (40, 104)
+        r, h = 40, {15: 86, 17: 104, 27: 85}[n]
         vertical_cone(0, r, h)
         S = V(0, 0, h)
-        if n == 15:
-            A = V(-19, 14, h * (1 - hypot(19, 14) / r))
+        if n in (15, 27):
+            x, y = (-19, 14) if n == 15 else (-24, 12)
+            A = V(x, y, h * (1 - hypot(x, y) / r))
             step(
                 "От A′ к высоте точки",
                 "Точка A′ задаёт расстояние от оси. Начерти через A′ окружность с центром S′. Перенеси её левую крайнюю точку на левую очерковую образующую. Горизонталь этого уровня пересечёт линию связи из A′ в A″.",
@@ -540,7 +664,7 @@ def tangent(n):
         d = norm(A[:2])
         M = V(d * np.sign(A[0]), 0, A[2])
         pair(0, S, "S", None, (-5, -1), "pdot", False)
-        pair(2, M, "M", 5)
+        pair(2, M, "M", 6 if n == 27 else 5)
         line(2, "aux", front(M), front(A), 5)
         circ(2, "aux", plan(S), d, 5)
         u = V(-A[1], A[0], 0)
@@ -567,6 +691,9 @@ def tangent(n):
         point(5, front(N), "N″", None, (-5, 4))
         normal = A - N
         both(5, "tl", N, A + unit(normal) * 11)
+        if n == 27:
+            label(5, front(A + unit(normal) * 11) + V(-4, 4), "n″")
+            label(5, plan(A + unit(normal) * 11) + V(-5, 6), "n′")
         answer = "Плоскость τ проходит через h и SG. Нормаль AN перпендикулярна обеим этим прямым."
     elif n == 19:
         g = slant()
@@ -603,13 +730,27 @@ def tangent(n):
     else:
         if ball:
             O, r = sphere(n)
-            x, z = (-43, 20) if n == 22 else (39, 59)
-            rad = root(r * r - (z - O[2]) ** 2)
-            A = V(x, root(rad**2 - (x - O[0]) ** 2), z)
-            step(
-                "Параллель сферы через A",
-                "Проведи через A″ горизонталь до очерка сферы. От оси до очерка измерь радиус параллели. На плане проведи эту окружность с центром O′. Из двух пересечений с линией связи выбери ближнее, ниже O′. Для дальней точки решение зеркально.",
-            )
+            if n == 28:
+                x, y = -30, 20.5
+                rad = hypot(x, y)
+                z = root(r**2 - rad**2)
+                A = V(x, y, z)
+                step(
+                    "От A′ к параллели сферы",
+                    "Через заданную A′ проведи окружность с центром O′. Перенеси её левую крайнюю точку M′ на полукруг очерка сферы. Из M″ проведи горизонталь до линии связи из A′. Получишь A″. На чертеже показана только верхняя полусфера.",
+                )
+                pair(2, V(-rad, 0, z), "M", 5, (-5, -2))
+            else:
+                x, z = {22: (-43, 20), 24: (39, 59), 25: (50, 18), 30: (39.5, 59)}[n]
+                rad = root(r * r - (z - O[2]) ** 2)
+                A = V(x, root(rad**2 - (x - O[0]) ** 2), z)
+                step(
+                    "Параллель сферы через A",
+                    "Проведи через A″ горизонталь до очерка сферы. От оси до очерка измерь радиус параллели. На плане проведи эту окружность с центром O′. Из двух пересечений с линией связи выбери ближнее, ниже O′. Для дальней точки решение зеркально.",
+                )
+                if n in (25, 30):
+                    point(2, V(x, off - A[1]), "", 3, color="adot")
+                    line(2, "cons", front(A), V(x, off - A[1]), 3)
             pair(1, O, "O", None, (-4, -3), "pdot")
             line(2, "aux", V(O[0] - rad, -z), V(O[0] + rad, -z), 5)
             circ(2, "aux", plan(O), rad, 5)
@@ -618,9 +759,9 @@ def tangent(n):
                 "Нормаль к сфере проходит через её центр O. Проведи O′A′ и O″A″ и продолжи обе прямые за точку A.",
             )
         else:
-            R, r = (44, 27) if n == 23 else (60, 38)
-            ring(R, r, n != 23)
-            x, z = {16: (11, 76), 21: (21, 81), 23: (49, 33)}[n]
+            R, r = {23: (44, 27), 26: (60, 36), 29: (45, 27)}.get(n, (60, 38))
+            ring(R, r, n not in (23, 29))
+            x, z = {16: (11, 76), 21: (21, 81), 23: (49, 33), 26: (19, 70), 29: (49, 34)}[n]
             q = hypot(x, z)
             A = V(x, root(r * r - (q - R) ** 2), z)
             O = V(x * R / q, 0, z * R / q)
@@ -634,7 +775,12 @@ def tangent(n):
                 "Глубина и нормаль",
                 "Сечение трубки проецируется на луч отрезком. На свободном месте построй прямоугольный треугольник с гипотенузой r и катетом O″A″. Второй катет — глубина от оси симметрии плана. Отложи её вниз на линии связи A″, получишь ближнюю A′. Для дальней точки откладывай вверх. Нормаль n проходит через центр трубки O.",
             )
-            P = V(-46 if n != 23 else -66, -91 if n == 23 else -74)
+            if n == 26:
+                P = V(71, -94)
+            elif n == 29:
+                P = V(-67, -86)
+            else:
+                P = V(-46 if n != 23 else -66, -91 if n == 23 else -74)
             Q = P + V(q - R, 0)
             T = Q + V(0, A[1])
             path(3, "auxs", [P, Q, T], 5)
@@ -654,14 +800,14 @@ def tangent(n):
             "Проведи f″ через A″ перпендикулярно n″. На плане f′ проходит через A′ параллельно x. Это фронталь касательной плоскости."
             + (" Она касается круговой параллели тора." if not ball else ""),
         )
-        straight(4, "res", A, v, 24, "f")
+        straight(4, "res", A, -v if n == 26 else v, 24, "f")
         step(
             "Горизонталь h",
             "Через A′ проведи h′ под прямым углом к n′. На виде спереди h″ проходит через A″ параллельно x. Обе построенные линии уровня проходят через A и перпендикулярны нормали.",
         )
         straight(5, "res", A, u, 25, "h")
         answer = "Касательная плоскость τ задана пересекающимися прямыми h и f. Нормаль n = OA. Проверь h′ ⟂ n′ и f″ ⟂ n″."
-    given = plan if n in (15, 19) else front
+    given = plan if n in (15, 19, 27, 28) else front
     point(0, given(A), "A′" if given == plan else "A″", None, (-5, -3), "pdot")
     s = 3 if not ball and not cone and n != 19 else 2
     line(s, "cons", front(A), plan(A))
@@ -681,8 +827,7 @@ def tangent(n):
     endtask()
 
 
-new = [15, 16, 17, 19, 21, 22, 23, 24]
-for num in new:
+for num in (15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30):
     tangent(num)
 
 
@@ -840,7 +985,7 @@ tangent_eight()
 
 
 def levels(n):
-    what = {8: "тора и конуса", 15: "тора и конуса", 22: "тора и сферы", 24: "сферы и конуса"}[n]
+    what = {8: "тора и конуса", 15: "тора и конуса", 22: "тора и сферы", 24: "сферы и конуса", 30: "сферы и конуса"}[n]
     start(
         n,
         "В",
@@ -873,14 +1018,19 @@ def levels(n):
         check = "Видимость спереди меняется, когда горизонтальная проекция попадает на поперечный диаметр сечения тора. Тогда глубина равна глубине его оси. На виде спереди это точки касания линии пересечения с очерком тора. Для уточнения пересекай сферу с фронтальной плоскостью через ось тора."
         final = "Слева и справа на основании находятся две разные точки. Кривая проходит через них и верхнюю точку на оси. Её проекция спереди сначала расширяется, затем сужается. Простые пересечения очерков сферы и тора не дают общих точек, так как их оси находятся на разной глубине."
     else:
-        sphere(n)
-        vertical_cone(0, 48, 98)
-        D = 22
+        center, _ = sphere(n)
+        radius, height = (48, 98) if n == 24 else (47, 97.5)
+        D = center[0]
         origin = V(0, 0, 0)
-        a = lambda z: 48 * (1 - z / 98)
+        a = lambda z: radius * (1 - z / height)
         b = lambda z: root(40**2 - (z - 40) ** 2)
         z0 = brentq(lambda z: a(z) - b(z) - D, 0, 15)
         z1 = brentq(lambda z: a(z) + b(z) - D, 70, 80)
+        if n == 30:
+            angle = acos((radius**2 + D**2 - 40**2) / (2 * radius * D))
+            vertical_cone(0, radius, height, [(-angle, angle)], (z0, z1))
+        else:
+            vertical_cone(0, radius, height)
         switch = 40
         limits = "Оси лежат в общей фронтальной плоскости. Две точки на правой очерковой образующей конуса и окружности сферы дают нижнюю и верхнюю границы. Перенеси их на линию центров плана. Внизу сечения касаются внутренним образом, вверху — внешним."
         check = "На высоте центра сферы проведи плоскость её экватора. Сечение сферы теперь самое большое. Пересечения с параллелью конуса дают на плане две точки смены видимости. Выше экватора ветви видны сверху, ниже их закрывает сфера."
@@ -904,7 +1054,7 @@ def levels(n):
 
     def mark_pair(s, z, left, right, end):
         p, q = at(z, 1), at(z, -1)
-        if n == 8:
+        if n in (8, 30):
             # One front elevation, two distinct positions in plan.
             assert np.allclose(front(p), front(q)) and not np.allclose(plan(p), plan(q))
             line(s, "cons", front(p), plan(p), end)
@@ -936,6 +1086,11 @@ def levels(n):
         for z in (z0, z1):
             circ(2, "aux", V(-D, off), a(z), 3)
             circ(2, "aux", V(0, off), b(z), 3)
+    if n == 30:
+        limits += " Внизу радиус сечения конуса равен сумме расстояния между осями и радиуса сечения сферы. Вверху сумма радиусов равна расстоянию между осями."
+        for z in (z0, z1):
+            circ(2, "aux", V(0, off), a(z), 3)
+            circ(2, "aux", V(D, off), b(z), 3)
     step("Границы построения", limits)
     for i, z in enumerate([z0, z1]):
         p = at(z, 1)
@@ -974,7 +1129,7 @@ def levels(n):
     )
     for t in [0.08, 0.22, 0.48, 0.64, 0.82, 0.94]:
         z = z0 + t * (z1 - z0)
-        if n == 8:
+        if n in (8, 30):
             # The two points already share their front view. Keep the
             # projectors for the reference levels to avoid masking the dots.
             point(6, front(at(z, 1)), "", 7)
@@ -994,7 +1149,7 @@ def levels(n):
     endtask()
 
 
-for num in [8, 15, 22, 24]:
+for num in [8, 15, 22, 24, 30]:
     levels(num)
 
 
@@ -1361,14 +1516,14 @@ monge()
 piercing()
 
 
-def eccentric():
+def eccentric(n):
     start(
-        23,
+        n,
         "В",
         "Объяснить способ вспомогательных сфер с переменным центром и область его применения. Построить проекции линии пересечения тора и конуса вращения.",
-        58,
+        offsets[n],
     )
-    R, r = 44, 27
+    R, r = (44, 27) if n == 23 else (45, 27)
     H = R
     L = root((R + r) ** 2 - H**2)
     k = H / (L + R + r)
@@ -1428,7 +1583,7 @@ def eccentric():
     for x in np.roots(
         [1 + k * k, -2 * (O[0] + k * k * L), O[0] ** 2 + (k * L) ** 2 - radius**2]
     ):
-        if -71 <= x <= L:
+        if -R - r <= x <= L:
             line(4, "auxs", V(x, -H + k * (L - x)), V(x, -H - k * (L - x)), 6)
     step(
         "Общая пара точек",
@@ -1437,14 +1592,24 @@ def eccentric():
     for i in [-1, 1]:
         p = at(t, i)
         assert abs(norm(front(p) - O) ** 2 + p[1] ** 2 - radius**2) < 1e-6
-        pair(5, p, "P" if i == 1 else "", 6)
-    step(
-        "Другие центры и видимость",
-        "Повтори построение для других меридианов. При каждом новом наклоне меняются центр сферы и её радиус. В плане видны точки на верхней части конуса, которые одновременно лежат на внешней части тора. На виде спереди ближняя и дальняя ветви совпадают.",
-    )
+        if n == 29 and i == -1:
+            point(5, plan(p), "P₁′", 6)
+        else:
+            pair(5, p, "P" if i == 1 else "", 6)
+    visibility = "Повтори построение для других меридианов. При каждом новом наклоне меняются центр сферы и её радиус. В плане видны точки на верхней части конуса, которые одновременно лежат на внешней части тора. На виде спереди ближняя и дальняя ветви совпадают."
+    if n == 29:
+        visibility += "<br>Где кривая пересекает ось конуса на виде спереди, отметь V″. На плане линия связи попадает на обе очерковые образующие конуса. От 2′ до V′ и V₁′ ветви видны, оттуда до 1′ скрыты конусом."
+        boundary = brentq(lambda angle: at(angle, 1)[2] - H, alpha, radians(120))
+        p, q = at(boundary, 1), at(boundary, -1)
+        assert norm(front(p)) > R and np.isclose(p[1], k * (L - p[0]))
+        line(6, "cons", front(p), plan(p), 7)
+        point(6, front(p), "V″", 7, (6, -2))
+        point(6, plan(p), "V′", 7, (5, 6))
+        point(6, plan(q), "V₁′", 7, (5, -3))
+    step("Другие центры и видимость", visibility)
     for deg in [105, 109, 115, 126, 133, 141, 150, 160, 169, 177]:
         for i in [1, -1]:
-            pair(6, at(radians(deg), i), "", 7)
+            pair(6, at(radians(deg), i), "", 7, connect=n != 29)
     step(
         "Ответ",
         "Спереди соедини точки 1 и 2 плавной дугой через найденные промежуточные точки. На плане две симметричные ветви образуют замкнутую кривую. В принятой модели вершина S лежит на внешнем контуре тора и является отдельной общей точкой. Не соединяй её с основной кривой.",
@@ -1456,12 +1621,420 @@ def eccentric():
         ]
         if i == 1:
             curve(7, front, pts, lambda p: True)
-        curve(7, plan, pts, lambda p: p[2] >= H and norm(front(p)) >= R)
+        if n == 29:
+            for a, b, style in [(alpha, boundary, "res"), (boundary, pi, "resh")]:
+                pts = [at(a + (b-a)*(1-cos(t))/2, i) for t in np.linspace(0, pi, 211)]
+                path(7, style, map(plan, pts))
+        else:
+            curve(7, plan, pts, lambda p: p[2] >= H and norm(front(p)) >= R)
     pair(7, S, "", None, connect=False)
     endtask(bottom=24)
 
 
-eccentric()
+eccentric(23)
+eccentric(29)
+
+
+def concentric():
+    start(
+        25, "В",
+        "Описать способ вспомогательных сфер с постоянным центром и область его применения. Построить проекции линии пересечения тора и сферы.",
+        offsets[25],
+    )
+    axis(-63, 76)
+    # The spindle has a horizontal axis and a circular profile. Its right pole
+    # is also on the given hemisphere. x is measured from the widest section.
+    w, h, r = 53, 35, 34
+    d = (w*w - r*r) / (2*r)
+
+    def tube(x):
+        return root((r + d)**2 - x*x) - d
+
+    # The hemisphere rim lies beneath the spindle up to the two crossings.
+    def hidden_rim(cx, radius):
+        rim = brentq(lambda x: (x-cx)**2 + tube(x)**2 - radius**2, -w, 0)
+        angle = atan2(tube(rim), rim - cx)
+        return [(angle, 2*pi-angle)]
+
+    C, R = sphere(25, hidden_rim)
+    O = V(C[0], 0, h)
+
+    def radius(x):
+        return hypot(x - O[0], tube(x))
+
+    def level(q):
+        return (R*R + h*h - q*q) / (2*h)
+
+    def depth2(x):
+        return tube(x)**2 - (level(radius(x)) - h)**2
+
+    def at(x, sign):
+        p = V(x, sign * root(depth2(x)), level(radius(x)))
+        assert np.isclose(norm(p - C), R) and p[2] >= 0
+        assert np.isclose(hypot(p[1], p[2] - h), tube(x))
+        return p
+
+    for sign in (-1, 1):
+        for y in (-h, off):
+            path(0, "vis", (V(x, y + sign*tube(x)) for x in np.linspace(-w, w, 221)))
+    line(0, "axis", V(-w-5, -h), V(w+5, -h))
+    line(0, "axis", V(0, -h-r-4), V(0, 4))
+    line(0, "axis", V(0, off-r-4), V(0, off+r+4))
+    # Nearest point of the meridian circle to O. The auxiliary sphere
+    # touching it gives the top level and separates the two sets of cuts.
+    peak = O[0] * (d+r) / hypot(O[0], d)
+    left = brentq(depth2, -30, -10)
+    switch = brentq(lambda x: radius(x) - (w - O[0]), 10, peak)
+    assert np.isclose(depth2(w), 0) and np.isclose(level(radius(switch)), h)
+
+    def section(s, q, xs, end):
+        z = level(q)
+        half = root(R**2 - z*z)
+        circ(s, "aux", front(O), q, end)
+        line(s, "auxs", V(C[0] - half, -z), V(C[0] + half, -z), end)
+        for x in xs:
+            assert np.isclose(radius(x), q)
+            a, b = V(x, -h-tube(x)), V(x, -h+tube(x))
+            line(s, "auxs", a, b, end)
+            for u in (a, b):
+                point(s, u, "", end, color="adot")
+
+    def twins(s, x, name, end):
+        a, b = at(x, 1), at(x, -1)
+        point(s, front(a), name + "″", end, (-4, -4))
+        line(s, "cons", front(a), plan(a), end)
+        point(s, plan(a), name + "′", end, (4, 5))
+        point(s, plan(b), name + "₁′", end, (3, -3))
+
+    step(
+        "Почему центр остаётся на месте",
+        "Метод подходит для поверхностей вращения с пересекающимися осями. Здесь плоскость осей параллельна π₂. Через центр C сферы выбери вертикальную ось. Она пересекает горизонтальную ось тора в O. Каждая сфера с центром O соосна обеим поверхностям и рассекает их по окружностям. На виде спереди эти окружности видны как отрезки.",
+    )
+    point(1, front(C), "C″", 8, (4, 5))
+    point(1, front(O), "O″", 8, (-5, -4))
+    point(1, plan(O), "O′ ≡ C′", 8, (0, 6))
+    line(1, "auxs", front(C), V(C[0], -72), 2)
+    line(1, "auxs", V(-w, -h), V(w, -h), 2)
+    step(
+        "Общие точки очерков",
+        "В общей плоскости симметрии наметь два пересечения. Точка 1″ лежит на нижней дуге тора слева, точка 2″ совпадает с его правым концом. Обе точки имеют нулевую глубину относительно оси симметрии. Перенеси их на эту ось на плане.",
+    )
+    pair(2, at(left, 1), "1", 8, (-5, -3))
+    pair(2, at(w, 1), "2", 8, (5, -3))
+    step(
+        "Сечения одной вспомогательной сферой",
+        "Из O″ проведи окружность, пересекающую оба очерка. Две засечки на сфере соедини горизонтально. Верхнюю и нижнюю засечки на торе соедини вертикально. В пересечении этих отрезков получишь P″. Здесь совпадают проекции двух пространственных точек.",
+    )
+    x = brentq(lambda t: radius(t) - 40, left, peak)
+    section(3, 40, [x], 5)
+    point(3, front(at(x, 1)), "P″", 4, (-5, -3))
+    step(
+        "Перенос пары точек на план",
+        "Радиус горизонтального сечения исходной сферы равен половине горизонтальной хорды. Начерти этим радиусом окружность с центром C′. Линия связи из P″ пересечёт её в P′ и P₁′. Обе точки лежат и на круговом сечении тора.",
+    )
+    circ(4, "aux", plan(C), root(R**2 - at(x, 1)[2]**2), 5)
+    twins(4, x, "P", 5)
+    step(
+        "Два сечения тора",
+        "Уменьши радиус вспомогательной сферы. Если на каждой дуге тора появилось по две засечки, проведи две вертикальные хорды. Проверь пересечение каждой из них с горизонтальной хордой сферы. Здесь получаются две пары точек на одном уровне. При переносе на план используй одну окружность с центром C′.",
+    )
+    xs = [brentq(lambda t: radius(t) - 26, a, b) for a, b in [(left, peak), (peak, w)]]
+    section(5, 26, xs, 6)
+    circ(5, "aux", plan(C), root(R**2 - level(26)**2), 6)
+    for x, name in zip(xs, ("K", "L")):
+        twins(5, x, name, 6)
+    step(
+        "Высшие точки и видимость",
+        "Наименьшая рабочая сфера касается дуг тора. Для её построения найди центр дуги по серединным перпендикулярам двух хорд и соедини с O″. Из O″ проведи окружность до ближайшей точки касания. Найди горизонтальную хорду сечения исходной сферы. Её пересечение с вертикальным диаметром сечения тора даёт H″. На плане ему соответствуют две точки.<br>Граница видимости сверху проходит на высоте оси тора. Сечение заданной сферы на этом уровне пересекает очерк тора на плане в точках V′ и V₁′ и проходит через 2′.",
+    )
+    section(6, radius(peak), [peak], 7)
+    twins(6, peak, "H", 7)
+    circ(6, "aux", plan(C), radius(switch), 7)
+    twins(6, switch, "V", 7)
+    step(
+        "Порядок соединения",
+        "Повтори построение для нескольких радиусов. Соединяй точки по их положению слева направо. От 1 высота растёт до уровня H, затем немного убывает к точке 2. На плане проведи две симметричные ветви, которые сходятся только в 1′ и 2′.",
+    )
+    for x in [-20.5, -18, -13, -5, 4, 14, switch, 33, peak, 47, 51]:
+        point(7, front(at(x, 1)), "", 8)
+        for sign in (-1, 1):
+            point(7, plan(at(x, sign)), "", 8)
+    step(
+        "Линия пересечения",
+        "На фронтальном виде обе ветви совпадают, ближняя видна целиком. На плане со стороны точки 1 кривая лежит под верхней половиной тора. До пересечений с очерком тора её показывают штрихами. Дальше до точки 2 обе ветви видны сверху.",
+    )
+    for sign in (-1, 1):
+        for a, b, style in [(left, switch, "resh"), (switch, w, "res")]:
+            pts = [at(a + (b-a)*(1-cos(t))/2, sign) for t in np.linspace(0, pi, 151)]
+            if sign == 1:
+                path(8, "res", map(front, pts))
+            path(8, style, map(plan, pts))
+    endtask()
+
+
+def line_torus():
+    start(
+        26, "В",
+        "Описать алгоритм построения точек пересечения линии с поверхностью. Построить проекции точек пересечения прямой a с поверхностью тора.",
+        offsets[26],
+    )
+    R, r = 60, 36
+    axis(-9, 103)
+    ring(R, r, True)
+    angle = radians(49.5)
+    u = V(cos(angle), 0, sin(angle))
+    center = R * u
+    y0, slope = 43, -0.765
+
+    def at(t):
+        return u*t + V(0, y0 + slope*t, 0)
+
+    def eq(t):
+        return (t-R)**2 + (y0 + slope*t)**2 - r*r
+
+    low, high = brentq(eq, R-r, R), brentq(eq, R, R+r)
+    t0, t1 = -8, 118
+    both(0, "thin", at(t0), at(t1), 7)
+    label(0, front(at(t1)) + V(-7, 0), "a″")
+    label(0, plan(at(t1)) + V(-6, 0), "a′")
+    step(
+        "Плоскость через прямую",
+        "Через прямую проводят вспомогательную плоскость, строят её сечение с поверхностью и находят пересечения прямой с этим сечением. Здесь a″ проходит через центр дуг T″. Фронтально-проецирующая плоскость Γ с проекцией Γ″ = a″ содержит ось тора и вырезает окружность меридиана на показанной четверти тора.",
+    )
+    point(1, V(0, 0), "T″", 7, (5, 5))
+    line(1, "aux", front(at(t0)), front(at(t1)), 2)
+    step(
+        "Диаметр меридиана",
+        "Отметь на a″ крайние точки M″ и N″ на внутреннем и внешнем очерках. C″ на средней дуге — середина диаметра M″N″. На плане перенеси все три точки на ось симметрии. Проекция окружности меридиана имеет форму эллипса с центром C′.",
+    )
+    for j, name in ((-1, "M"), (0, "C"), (1, "N")):
+        pair(2, center + j*r*u, name, 6, (-5, -2))
+    both(2, "auxs", center - r*u, center + r*u, 6)
+    step(
+        "Как получить эллипс",
+        "Полуось вдоль M′N′ равна C′N′. Перпендикулярно ей отложи от C′ в обе стороны радиус трубки r = C″N″. Эта ось проецируется без сокращения.<br>Для промежуточной точки выбери D″ на диаметре. Из прямоугольного треугольника с гипотенузой r и катетом C″D″ найди глубину. Отложи её на линии связи в обе стороны от оси плана.",
+    )
+    line(3, "auxs", plan(center)-V(0,r), plan(center)+V(0,r), 5)
+    for j in (-1, 1):
+        point(3, plan(center)+V(0,j*r), "", 5)
+    D = center + 0.6*r*u
+    point(3, front(D), "D″", 4, (5, 4))
+    line(3, "cons", front(D), plan(D)+V(0,0.8*r), 4)
+    for j in (-1, 1):
+        point(3, plan(D)+V(0,j*0.8*r), "", 4)
+    step(
+        "Пересечения на плане",
+        "Проведи плавный эллипс через построенные точки. Обе линии, a и окружность меридиана, лежат в одной плоскости Γ. Поэтому пересечения a′ с эллипсом дают действительные точки входа 1′ и выхода 2′.",
+    )
+    path(4, "auxs", [plan(center + r*cos(t)*u) + V(0, r*sin(t)) for t in np.linspace(0, 2*pi, 181)], 7)
+    for t, name in [(low, "1"), (high, "2")]:
+        p = at(t)
+        assert np.isclose(norm(p-center), r)
+        point(4, plan(p), name+"′", delta=(5, 5))
+        line(5, "cons", front(p), plan(p))
+        point(5, front(p), name+"″", delta=(5, 2))
+    step(
+        "Возвращение на a″",
+        "Перенеси 1′ и 2′ по линиям связи на a″. Получишь 1″ и 2″. Точки M″ и N″ ограничивают проекцию меридиана. Сами они не дают точек входа и выхода прямой.",
+    )
+    step(
+        "Видимость прямой",
+        "Спереди точка 1 лежит на ближней половине трубки, точка 2 — на дальней. За 1″ прямая скрыта вплоть до внешней дуги. На плане прямая сначала уходит под верхний край трубки, затем входит в неё в 1 и появляется в 2 на внешней стороне.",
+    )
+    edge = (r - y0) / slope
+    assert 0 < edge < low < R < high < R+r and at(edge)[0] < R
+    line(6, "res", front(at(low)), front(at(high)), 7)
+    line(6, "res", plan(at(low)), plan(at(high)), 7)
+    step(
+        "Ответ и проверка",
+        "Искомые точки — 1 и 2. Обе принадлежат прямой a и одному меридиану тора. Для проверки расстояние от центра C до каждой из них в пространстве должно равняться радиусу трубки. На каждом виде скрытый участок прямой показан штрихами.",
+    )
+    for view, a, b in [(front, low, R+r), (plan, edge, high)]:
+        for i, j, style in [(t0, a, "res"), (a, b, "resh"), (b, t1, "res")]:
+            line(7, style, view(at(i)), view(at(j)))
+    endtask()
+
+
+def cone_cylinder():
+    start(
+        27, "В",
+        "Описать алгоритм построения линии пересечения поверхностей, одна из которых занимает проецирующее положение. Построить проекции линии пересечения цилиндрической и конической поверхностей вращения.",
+        offsets[27],
+    )
+    R, height, c, r = 40, 85, 8, 26
+    axis(-54, 53)
+    circ(0, "vis", V(c, -r), r)
+    crosshair(c, -r, r)
+    for x in (c-r, c+r):
+        line(0, "vis", V(x, off-47), V(x, off+47))
+    for y in (off-47, off+47):
+        line(0, "vis", V(c-r, y), V(c+r, y))
+    line(0, "axis", V(c, off-51), V(c, off+51))
+
+    def radius(z):
+        return R*(1-z/height)
+
+    def limit(t):
+        return c + r*cos(t) - radius(r*(1+sin(t)))
+
+    first = brentq(limit, 0, pi/2)
+    last = brentq(limit, 1.5*pi, 2*pi)
+    a, b = acos((c+r)/R), acos((c-r)/R)
+    covered = (r*(1+sin(last)), r*(1+sin(first)))
+    vertical_cone(0, R, height, [(-b, -a), (a, b)], covered)
+
+    def at(t, sign):
+        x, z = c + r*cos(t), r*(1+sin(t))
+        y = sign * root(radius(z)**2 - x*x)
+        assert np.isclose(hypot(x-c, z-r), r) and np.isclose(hypot(x, y), radius(z))
+        return V(x, y, z)
+
+    def section(s, t, name):
+        p, q = at(t, 1), at(t, -1)
+        z = p[2]
+        line(s, "auxs", V(-44, -z), V(44, -z), s+1)
+        circ(s, "aux", V(0, off), radius(z), s+1)
+        point(s, front(p), name+"″", s+1, (-6, -2))
+        line(s, "cons", front(p), plan(p), s+1)
+        point(s, plan(p), name+"′", s+1, (4, 5))
+        point(s, plan(q), name+"₁′", s+1, (4, -3))
+
+    step(
+        "Какая проекция уже известна",
+        "Ось цилиндра перпендикулярна π₂. Спереди все его образующие проецируются в точки окружности. Оставь часть окружности внутри очерка конуса. На другой проекции точки восстанавливают по принадлежности конусу. Сначала найди границы, затем экстремумы и точки смены видимости.",
+    )
+    circ(1, "res", V(c, -r), r, 7, -last, -first)
+    step(
+        "Два конца дуги",
+        "Отметь 1″ и 2″ на правой очерковой образующей конуса. Перенеси их на горизонтальную ось плана через центр основания. Обе точки лежат в главном меридиане. Между ними нужна длинная дуга через левую часть окружности. Дуга справа выходит за конус.",
+    )
+    pair(2, at(first, 1), "1", 7, (6, -3))
+    pair(2, at(last, 1), "2", 7, (6, 4))
+    step(
+        "Высший уровень",
+        "Через верхнюю точку 3″ окружности цилиндра проведи горизонтальную плоскость. Измерь от оси конуса до его образующей радиус параллели. На плане начерти её из центра основания. Линия связи из 3″ даёт две точки, симметричные относительно горизонтального диаметра.",
+    )
+    section(3, pi/2, "3")
+    step(
+        "Низший уровень",
+        "Нижняя точка 4″ окружности лежит на оси x. На этом уровне параллель конуса совпадает с основанием. Получи 4′ и 4₁′ на его окружности. Это две разные пространственные точки.",
+    )
+    section(4, 1.5*pi, "4")
+    step(
+        "Граница видимости сверху",
+        "На высоте оси цилиндра с конусом пересекается только левая образующая цилиндра. Перенеси 5″ на параллель конуса. Точки 5′ и 5₁′ лежат на левой границе цилиндра в плане. Выше уровня оси цилиндра обе поверхности видны сверху, ниже цилиндр закрывает кривую.",
+    )
+    section(5, pi, "5")
+    step(
+        "Промежуточные точки",
+        "Выбери ещё несколько точек по дуге от 1″ через 3″, 5″ и 4″ к 2″. Для каждой повтори построение параллели. На плане соединяй точки одной половины в порядке обхода дуги. Ближняя и дальняя половины сходятся в 1′ и 2′.",
+    )
+    for deg in (74, 80, 90, 110, 135, 155, 180, 206, 230, 250, 270, 287, 310, 326, 335, 338):
+        t = radians(deg)
+        point(6, front(at(t, 1)), "", 7)
+        for sign in (-1, 1):
+            point(6, plan(at(t, sign)), "", 7)
+    step(
+        "Линия пересечения",
+        "Спереди две ветви накладываются на одну дугу окружности. На плане получается замкнутая кривая. От 1′ до точек на левой образующей проведи обе ветви сплошной линией. Дальше до 2′ продолжи их штрихами. Две крайние точки у основания касаются его окружности.",
+    )
+    circ(7, "res", V(c, -r), r, None, -last, -first)
+    for sign in (-1, 1):
+        for a, b, style in [(first, pi, "res"), (pi, last, "resh")]:
+            pts = [at(a+(b-a)*(1-cos(t))/2, sign) for t in np.linspace(0, pi, 201)]
+            path(7, style, map(plan, pts))
+    endtask()
+
+
+def hemisphere_cylinder():
+    start(
+        28, "В",
+        "Описать построение линии пересечения поверхностей, одна из которых занимает проецирующее положение. Построить проекции линии пересечения сферы с цилиндрической поверхностью.",
+        offsets[28],
+    )
+    axis(-60, 60)
+    O, R = sphere(28)
+    C, r = V(10.5, 14, 0), 32.5
+    assert np.isclose(norm(C)+r, R)
+    circ(0, "vis", plan(C), r)
+    crosshair(C[0], off+C[1], r)
+    path(0, "vis", [V(C[0]-r, 0), V(C[0]-r, -61), V(C[0]+r, -61), V(C[0]+r, 0)])
+    line(0, "axis", V(C[0], 4), V(C[0], -65))
+
+    def at(t):
+        x, y = C[:2] + r*V(cos(t), sin(t))
+        p = V(x, y, root(R*R - x*x - y*y))
+        assert np.isclose(norm(p), R) and np.isclose(norm(p[:2]-C[:2]), r)
+        return p
+
+    def section(s, p):
+        d = root(R**2 - p[1]**2)
+        line(s, "auxs", V(-d, off+p[1]), V(d, off+p[1]), s+1)
+        circ(s, "aux", V(0, 0), d, s+1, -pi, 0)
+
+    step(
+        "Начни с плана",
+        "Образующие цилиндра перпендикулярны π₁. Его боковая поверхность проецируется в окружность. Часть этой окружности внутри очерка второй поверхности даёт план линии пересечения. Здесь подходит вся окружность. Высоту каждой точки найдём по верхней полусфере.",
+    )
+    circ(1, "res", plan(C), r, 2)
+    point(1, plan(O), "O′", 7, (-5, -3))
+    point(1, plan(C), "C′", 7, (5, 4))
+    point(1, front(O), "O″", 7, (-5, 5))
+    step(
+        "Сечение фронтальной плоскостью",
+        "Выбери точку P′ на окружности цилиндра. Проведи через неё хорду большого круга параллельно x. Это след фронтальной плоскости. Половина хорды даёт радиус сечения сферы. Из O″ проведи верхнюю полуокружность этим радиусом и найди P″ на линии связи из P′.",
+    )
+    P = at(radians(146))
+    section(2, P)
+    pair(2, P, "P", 3, (-5, -3))
+    step(
+        "Высшая и низшая точки",
+        "Прямая центров O′C′ пересекает окружность цилиндра в двух точках. Ближайшая к O′ точка 1′ даёт наибольшую высоту. Построй её фронтальным сечением. В точке 2′ окружности на листе касаются изнутри. Здесь высота равна нулю, 2″ лежит на x.",
+    )
+    low = atan2(C[1], C[0])
+    line(3, "aux", plan(at(low+pi)), plan(at(low)), 4)
+    section(3, at(low+pi))
+    pair(3, at(low+pi), "1", 7, (-5, -3))
+    pair(3, at(low), "2", 7, (5, 5))
+    step(
+        "Точки на очерке сферы",
+        "Пересеки окружность цилиндра с горизонтальным диаметром большого круга через O′. Обе точки лежат в главном меридиане сферы. Перенеси их прямо на очерк полусферы. В этих точках фронтальная проекция кривой касается очерка сферы.",
+    )
+    t0 = atan2(C[1], root(r*r-C[1]**2))
+    line(4, "auxs", V(-R, off), V(R, off), 5)
+    for t, name in [(pi + t0, "3"), (2*pi - t0, "4")]:
+        pair(4, at(t), name, 5)
+    step(
+        "На границах цилиндра",
+        "Крайние левая и правая точки 5′ и 6′ на плане находятся на глубине C′. Одно фронтальное сечение даёт обе высоты. Проекции 5″ и 6″ лежат на очерковых образующих цилиндра. Здесь меняется видимость на виде спереди.",
+    )
+    section(5, at(0))
+    pair(5, at(pi), "5", 7, (-5, -3))
+    pair(5, at(0), "6", 7)
+    step(
+        "Какая часть видна",
+        "Восстанови ещё несколько точек. Спереди видна часть, принадлежащая одновременно ближним половинам цилиндра и сферы. На плане она расположена ниже горизонтального диаметра цилиндра. Кривая проходит от 5 через низшую точку 2 к 6. Другая часть проходит через высшую точку 1 и скрыта цилиндром.",
+    )
+    circ(6, "res", plan(C), r, 7, 0, pi)
+    for t in np.linspace(0, 2*pi, 20, endpoint=False):
+        for view in views:
+            point(6, view(at(t)), "", 7)
+    step(
+        "Линия пересечения",
+        "Сверху видна полная окружность. Спереди построй сплошную и штриховую части в порядке обхода окружности. В нижней точке 2″ две части видимой линии сходятся под углом из-за касания на уровне основания. Сохрани этот угол.",
+    )
+    circ(7, "res", plan(C), r)
+    for a, b, style in [(pi, 2*pi, "resh"), (0, low, "res"), (low, pi, "res")]:
+        path(7, style, (front(at(t)) for t in np.linspace(a, b, 181)))
+    endtask()
+
+
+concentric()
+line_torus()
+cone_cylinder()
+hemisphere_cylinder()
+
+
 tasks["t11-Б"]["steps"][0]["x"] = (
     tasks["t11-Б"]["steps"][0]["x"]
     .split("<br>")[0]
@@ -1469,7 +2042,7 @@ tasks["t11-Б"]["steps"][0]["x"] = (
     + "<br><i>На общем чертеже точка A″ расположена на усечённом конусе выше очерка тора. Тор используется в задаче В.</i>"
 )
 ordered = sorted(tasks.values(), key=lambda t: (int(t["id"][1:-2]), t["id"][-1]))
-assert len(ordered) == 72
+assert len(ordered) == 90
 site.write_text(
     "const TASKS = [\n"
     + ",\n".join(
