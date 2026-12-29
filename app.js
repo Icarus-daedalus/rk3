@@ -268,7 +268,9 @@ document.addEventListener('focusin', e => {
 const viewport = $('#viewport');
 const scales = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5];
 let zoom = 0;
-function magnify(value, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+function magnify(value) {
+  const x = viewport.clientWidth / 2;
+  const y = viewport.clientHeight / 2;
   const dx = (viewport.scrollLeft + x) / viewport.scrollWidth;
   const dy = (viewport.scrollTop + y) / viewport.scrollHeight;
   zoom = Math.max(0, Math.min(scales.length - 1, value));
@@ -293,20 +295,12 @@ viewport.addEventListener('pointermove', e => {
   if (!drag) return;
   const x = drag.x - e.clientX;
   const y = drag.y - e.clientY;
-  if (Math.hypot(x, y) > 4) {
-    drag.moved = true;
-    viewport.classList.add('dragging');
-  }
+  if (Math.hypot(x, y) > 4) viewport.classList.add('dragging');
   viewport.scrollTo(drag.left + x, drag.top + y);
 });
 viewport.addEventListener('lostpointercapture', () => {
   viewport.classList.remove('dragging');
-  if (drag?.moved) viewport.addEventListener('click', e => e.stopImmediatePropagation(), { capture: true, once: true });
   drag = null;
-});
-viewport.addEventListener('click', e => {
-  if (opened) return;
-  magnify(zoom ? 0 : 4, e.offsetX - viewport.scrollLeft, e.offsetY - viewport.scrollTop);
 });
 
 const board = $('#board');
@@ -366,10 +360,6 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (opened) return;
-  if (e.target === viewport && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    magnify(zoom ? 0 : 4);
-  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault();
     move(e.key === 'ArrowRight' ? 1 : -1);
