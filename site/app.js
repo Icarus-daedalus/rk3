@@ -201,7 +201,7 @@ function render() {
   const [, id, key, index] = location.hash.split('/');
   const home = !tickets.has(+id);
   closePopup();
-  if (home && document.body.classList.contains('expanded')) collapseBoard();
+  if (home && document.body.classList.contains('expanded')) setExpanded(false);
   $('#home').hidden = !home;
   $('#viewer').hidden = home;
   $('#share').hidden = home;
@@ -303,7 +303,6 @@ viewport.addEventListener('lostpointercapture', () => {
   drag = null;
 });
 
-const board = $('#board');
 const expand = $('#expand');
 
 function setExpanded(expanded) {
@@ -319,34 +318,8 @@ function setExpanded(expanded) {
   expand.focus({ preventScroll: true });
 }
 
-function collapseBoard() {
-  setExpanded(false);
-  if (document.fullscreenElement === board) document.exitFullscreen().catch(() => {});
-}
-
-expand.onclick = async event => {
-  if (document.body.classList.contains('expanded')) return collapseBoard();
-  setExpanded(true);
-  // On phones the browser's fullscreen exit prompt covers the step buttons.
-  if (event.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches) return;
-  if (!document.fullscreenEnabled || !board.requestFullscreen) return;
-  try {
-    await board.requestFullscreen({ navigationUI: 'hide' });
-  } catch {
-    // The browser can decline fullscreen, e.g. inside an embedded viewer.
-    return;
-  }
-  // The user may have closed the drawing while the browser was switching modes.
-  if (!document.body.classList.contains('expanded') && document.fullscreenElement === board) {
-    await document.exitFullscreen().catch(() => {});
-  }
-};
-
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement && document.body.classList.contains('expanded')) {
-    setExpanded(false);
-  }
-});
+// Keep browser exit prompts away from the step controls on every input device.
+expand.onclick = () => setExpanded(!document.body.classList.contains('expanded'));
 
 function move(by) {
   if (task.steps[step + by]) location.hash = route(number, code, step + by);
@@ -357,7 +330,7 @@ document.addEventListener('keydown', e => {
   if (!task || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (e.key === 'Escape') {
     if (opened) closePopup(true);
-    else if (document.body.classList.contains('expanded')) collapseBoard();
+    else if (document.body.classList.contains('expanded')) setExpanded(false);
     return;
   }
   if (opened) return;
