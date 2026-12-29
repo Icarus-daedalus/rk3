@@ -142,8 +142,8 @@ function steps() {
     linkTo(next, url, label);
     $('#next span').textContent = label;
   }
-  $('.full-nav button:first-child').disabled = step === 0;
-  $('.full-nav button:last-child').disabled = step === last;
+  $('#fullPrev').disabled = step === 0;
+  $('#fullNext').disabled = step === last;
 }
 
 function showText() {
@@ -201,7 +201,7 @@ function render() {
   const [, id, key, index] = location.hash.split('/');
   const home = !tickets.has(+id);
   closePopup();
-  if (home && document.body.classList.contains('expanded')) $('#expand').click();
+  if (home && document.body.classList.contains('expanded')) collapseBoard();
   $('#home').hidden = !home;
   $('#viewer').hidden = home;
   $('#share').hidden = home;
@@ -309,26 +309,60 @@ viewport.addEventListener('click', e => {
   magnify(zoom ? 0 : 4, e.offsetX - viewport.scrollLeft, e.offsetY - viewport.scrollTop);
 });
 
-$('#expand').onclick = () => {
-  const expanded = document.body.classList.toggle('expanded');
+const board = $('#board');
+const expand = $('#expand');
+
+function setExpanded(expanded) {
+  closePopup();
+  document.body.classList.toggle('expanded', expanded);
   for (const selector of ['header', '.navigation', '#solution']) $(selector).inert = expanded;
   $('.full-nav').hidden = !expanded;
-  $('#expand').title = expanded ? 'Свернуть (Esc)' : 'На весь экран';
-  $('#expand').setAttribute('aria-label', $('#expand').title);
+  const label = expanded ? 'Свернуть' : 'Полный экран';
+  expand.title = expanded ? 'Свернуть (Esc)' : label;
+  $('#expand span').textContent = label;
   $('#expand use').setAttribute('href', expanded ? '#i-close' : '#i-open');
   magnify(0);
+  expand.focus({ preventScroll: true });
+}
+
+function collapseBoard() {
+  setExpanded(false);
+  if (document.fullscreenElement === board) document.exitFullscreen().catch(() => {});
+}
+
+expand.onclick = async () => {
+  if (document.body.classList.contains('expanded')) return collapseBoard();
+  setExpanded(true);
+  // Keep the viewport-sized layout on phones without element fullscreen support.
+  if (!document.fullscreenEnabled || !board.requestFullscreen) return;
+  try {
+    await board.requestFullscreen({ navigationUI: 'hide' });
+  } catch {
+    // The browser can decline fullscreen, e.g. inside an embedded viewer.
+    return;
+  }
+  // The user may have closed the drawing while the browser was switching modes.
+  if (!document.body.classList.contains('expanded') && document.fullscreenElement === board) {
+    await document.exitFullscreen().catch(() => {});
+  }
 };
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && document.body.classList.contains('expanded')) {
+    setExpanded(false);
+  }
+});
 
 function move(by) {
   if (task.steps[step + by]) location.hash = route(number, code, step + by);
 }
-$('.full-nav button:first-child').onclick = () => move(-1);
-$('.full-nav button:last-child').onclick = () => move(1);
+$('#fullPrev').onclick = () => move(-1);
+$('#fullNext').onclick = () => move(1);
 document.addEventListener('keydown', e => {
   if (!task || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (e.key === 'Escape') {
     if (opened) closePopup(true);
-    else if (document.body.classList.contains('expanded')) $('#expand').click();
+    else if (document.body.classList.contains('expanded')) collapseBoard();
     return;
   }
   if (opened) return;

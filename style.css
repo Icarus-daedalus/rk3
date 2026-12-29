@@ -72,10 +72,20 @@ button[aria-expanded=true] { color: var(--primary) }
 .drawing-label { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 550; color: var(--text) }
 .drawing-label .icon { color: var(--primary) }
 .zoom { margin-left: auto; color: var(--text) }
-.zoom button, #expand, .full-nav button, #key button { width: 36px; height: 36px; border-radius: 8px }
+.zoom button, #key button { width: 36px; height: 36px; border-radius: 8px }
 #scale { width: 54px; font-size: 14px; font-variant-numeric: tabular-nums }
-#expand { color: var(--text); position: relative }
-#expand::before { content: ''; width: 1px; height: 20px; background: var(--border); position: absolute; left: -12px }
+#expand {
+  flex: none;
+  padding-inline: 10px;
+  height: 44px;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--primary);
+  background: var(--light);
+  border-radius: 9px;
+  white-space: nowrap;
+  position: relative;
+}
 #viewport {
   flex: 1;
   overflow: auto;
@@ -91,9 +101,6 @@ button[aria-expanded=true] { color: var(--primary) }
 #paper { grid-template: minmax(0,1fr) / minmax(0,1fr) }
 #legend { position: absolute; left: 18px; bottom: 18px; gap: 8px; height: 36px; font-size: 13px; padding-inline: 12px; border-radius: 9px; color: #475671; box-shadow: 0 2px 6px #15223a0a }
 #legend .icon { width: 17px; transform: none }
-body.expanded { overflow: hidden }
-.expanded #board { position: fixed; inset: 0; z-index: 20; border-radius: 0; border: none }
-.full-nav { position: absolute; bottom: 18px; right: 18px; background: white; border: 1px solid var(--border); border-radius: 10px; gap: 6px; font-size: 14px; font-weight: 550 }
 .progress { padding: 22px var(--panel-pad) 0 }
 .step-info { justify-content: space-between; font-size: 15px; font-weight: 570; height: 32px }
 .step-info .icon { width: 17px }
@@ -175,14 +182,12 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .navigation { gap: 20px; height: 82px }
   .workspace { gap: 14px; height: calc(100dvh - 172px); margin-bottom: 20px; grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr) }
   .toolbar { padding: 0 12px 0 16px; height: 56px; gap: 14px }
-  #expand::before { left: -7px }
   .controls a { padding-inline: 16px }
 }
 @media (max-width: 925px) {
   .adjacent span { display: none }
   .adjacent a { padding: 0; width: 40px }
   .toolbar { gap: 10px }
-  #expand::before { display: none }
   :root { --panel-pad: 20px }
   .controls a { padding: 0 12px; font-size: 15px; gap: 6px }
   h1 { font-size: 28px }
@@ -205,7 +210,6 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .workspace { display: flex; flex-direction: column; height: auto; gap: 12px; min-height: 0; margin-bottom: calc(90px + env(safe-area-inset-bottom)) }
   .workspace > section { border-radius: 14px }
   #board { height: clamp(275px, 43svh, 510px) }
-  .expanded #board { height: 100% }
   .toolbar { height: 48px; gap: 10px; padding: 0 6px 0 12px }
   .toolbar button { font-size: 14px }
   #scale { width: 44px; font-size: 13px }
@@ -222,14 +226,13 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   #contents { inset: auto 8px calc(100% - 4px); max-height: 50svh }
   .controls { position: fixed; bottom: 0; left: 0; width: 100%; background: white; z-index: 8; padding: 12px max(3%, (100vw - 640px)/2) calc(12px + env(safe-area-inset-bottom)) }
   .controls a { height: 44px; padding: 0 22px }
-  .full-nav { right: 8px; bottom: 8px }
 }
 @media (min-width: 420px) and (max-width: 780px) {
   .toolbar { gap: 16px; padding-inline: 14px }
 }
 @media (max-width: 370px) {
   .course { display: none }
-  .zoom button, #expand { width: 30px }
+  .zoom button { width: 30px }
   #tasks a { width: 38px }
   .toolbar { gap: 8px }
 }
@@ -262,7 +265,7 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .controls { position: static; padding: 8px; gap: 6px }
   .controls a { padding-inline: 8px; font-size: 14px }
   .toolbar { padding-inline: 6px; gap: 6px }
-  .zoom button, #expand { width: 28px }
+  .zoom button { width: 28px }
   .navigation { justify-content: start; gap: 16px }
   .adjacent { display: flex }
   article { overflow: auto }
@@ -295,6 +298,84 @@ h2 { font-size: clamp(24px, 2vw, 30px); font-weight: 630; line-height: 1.22; let
   .toolbar { height: 38px }
   .controls { padding-block: 4px }
   .controls a { height: 36px }
+}
+
+/* Keep the fullscreen action readable even in narrow, two-column layouts. */
+@media (max-width: 470px), (min-width: 781px) and (max-width: 970px),
+       (min-width: 560px) and (max-width: 780px) and (max-height: 500px) {
+  .drawing-label { display: none }
+  .zoom { margin-left: 0 }
+  .toolbar { justify-content: space-between; padding-inline: 6px; gap: 4px }
+  #expand { padding-inline: 8px; font-size: 13px }
+}
+@media (max-height: 660px) {
+  body:not(.expanded) .toolbar { height: 50px }
+}
+
+/* The controls have their own rows so they never cover the drawing. */
+body.expanded { overflow: hidden; overscroll-behavior: none }
+.expanded #board {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  height: 100%;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  background: white;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  grid-template:
+    "legend tools" auto
+    "paper paper" minmax(0, 1fr)
+    "steps steps" auto / auto minmax(0, 1fr);
+}
+.expanded .toolbar { grid-area: tools; height: 56px; padding: 0 8px; gap: 12px; border: 0 }
+.expanded .drawing-label { display: none }
+.expanded .zoom { margin-inline: auto }
+.expanded .zoom button { width: 44px; height: 44px }
+.expanded #scale { width: 48px }
+.expanded #legend { grid-area: legend; position: static; align-self: center; margin-left: 8px; height: 44px; min-width: 44px }
+.expanded #key {
+  inset: calc(56px + env(safe-area-inset-top)) auto auto calc(8px + env(safe-area-inset-left));
+  width: min(380px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100% - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.expanded #viewport { grid-area: paper; border-block: 1px solid var(--border); overscroll-behavior: contain }
+.full-nav {
+  grid-area: steps;
+  padding: 10px;
+  justify-content: center;
+  gap: clamp(8px, 4vw, 32px);
+  font-size: 14px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.full-nav button { height: 46px; flex: 1; max-width: 154px; padding: 0 8px; border-radius: 10px }
+#fullNext:enabled { color: white; background: var(--primary) }
+#fullNext:disabled { background: var(--bg) }
+@media (max-width: 370px) {
+  .expanded .toolbar, .full-nav { gap: 4px; padding-inline: 5px }
+  .full-nav button { gap: 4px; padding-inline: 4px }
+  .full-nav { font-size: 13px }
+}
+/* A single control strip leaves more height for the projections in landscape. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .expanded #board {
+    grid-template:
+      "legend zoom steps close" 56px
+      "paper paper paper paper" minmax(0, 1fr) / auto auto minmax(0, 1fr) auto;
+  }
+  .expanded .toolbar { display: contents }
+  .expanded .zoom { grid-area: zoom; margin: auto 4px }
+  .expanded #expand { grid-area: close; align-self: center; margin-right: 8px }
+  .full-nav { gap: 8px; padding: 0 8px; font-size: 13px }
+  .full-nav button { height: 44px; padding-inline: 5px; gap: 4px; max-width: 112px }
+}
+@media (min-width: 560px) and (max-width: 680px) and (max-height: 500px) {
+  .expanded #expand { width: 44px }
+  .expanded #expand span { position: absolute; clip-path: inset(50%) }
 }
 
 /* Ticket catalog */

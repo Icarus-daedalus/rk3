@@ -77,7 +77,10 @@
               <button id="scale" title="Сбросить масштаб">100%</button>
               <button id="zoomIn" aria-label="Увеличить" title="Увеличить"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
             </div>
-            <button id="expand" aria-label="На весь экран" title="На весь экран"><svg class="icon"><use href="#i-open"/></svg></button>
+            <button id="expand" title="Полный экран">
+              <svg class="icon" aria-hidden="true"><use href="#i-open"/></svg>
+              <span>Полный экран</span>
+            </button>
           </div>
           <div id="viewport" tabindex="0" aria-label="Изображение. Нажмите для увеличения.">
             <div id="paper">
@@ -103,11 +106,11 @@
               <li><i class="dashed" style="color:var(--red);opacity:.55"></i>Линия, которую убираем</li>
             </ul>
           </div>
-          <div class="full-nav" hidden>
-            <button aria-label="Предыдущий шаг"><svg class="icon"><use href="#i-back"/></svg></button>
-            <span></span>
-            <button aria-label="Следующий шаг"><svg class="icon reversed"><use href="#i-back"/></svg></button>
-          </div>
+          <nav class="full-nav" aria-label="Шаги чертежа" hidden>
+            <button class="outline" id="fullPrev"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Назад</button>
+            <span role="status" aria-atomic="true"></span>
+            <button id="fullNext">Вперёд<svg class="icon reversed" aria-hidden="true"><use href="#i-back"/></svg></button>
+          </nav>
         </section>
         <section id="solution" aria-label="Пошаговое решение">
           <div class="progress">
