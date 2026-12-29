@@ -324,10 +324,11 @@ function collapseBoard() {
   if (document.fullscreenElement === board) document.exitFullscreen().catch(() => {});
 }
 
-expand.onclick = async () => {
+expand.onclick = async event => {
   if (document.body.classList.contains('expanded')) return collapseBoard();
   setExpanded(true);
-  // Keep the viewport-sized layout on phones without element fullscreen support.
+  // On phones the browser's fullscreen exit prompt covers the step buttons.
+  if (event.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches) return;
   if (!document.fullscreenEnabled || !board.requestFullscreen) return;
   try {
     await board.requestFullscreen({ navigationUI: 'hide' });
